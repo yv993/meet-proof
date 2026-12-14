@@ -1,0 +1,107 @@
+/* design-gym studio kit · tokens.css · 2026-12-13
+   Every number comes from GAP-REPORT.md (8 award winners measured at 1440 and 390).
+   The rules it encodes:
+   - TYPE: at most 4 sizes per screen, at least 1.6x apart. Hero display at least 6x body on desktop, at least 3x on phone.
+   - SPACE: everything on the 4/8 grid. The gap between groups is at least 8x the gap inside a group.
+   - MOTION: reveal 600-800 ms on expo-out, hover 300 ms, one hero entrance of about 1.2 s.
+   - SHAPE: square or pill. No in-between 12 px cards (the "template" radius).
+   Pair with palettes.css (data-palette) and fonts.css (data-type). */
+
+:root {
+  /* ---- type: few sizes, far apart (award median: 4 sizes per screen, step 1.6-2.7x) ---- */
+  --fs-label: 0.8125rem;                         /* 13: caps labels, meta. Track +0.08em */
+  --fs-body: 1.0625rem;                          /* 17: body; Armenian reads better at 17 than 16 */
+  --fs-lead: clamp(1.25rem, 1.05rem + 0.9vw, 1.75rem);   /* 20-28: lead, prices, card titles */
+  --fs-title: clamp(2.5rem, 1.6rem + 3.6vw, 4.5rem);     /* 40-72: section titles */
+  --fs-display: clamp(3.5rem, 1.2rem + 8.6vw, 8.5rem);   /* 56-136: one per page or per section */
+  --fs-giant: clamp(4.5rem, 0.5rem + 14vw, 13rem);       /* 72-208: the poster word (hero only) */
+
+  --lh-display: 0.92;   /* Latin/Cyrillic display. Award range 0.85-1.0 */
+  --lh-display-hy: 1.02;/* Armenian display: ascenders and descenders (ք ր պ ջ ֆ) clip below 1.0 */
+  --lh-title: 1.05;
+  --lh-body: 1.5;
+  --lh-body-hy: 1.6;
+  --ls-display: -0.035em;   /* award range -0.03 to -0.04 */
+  --ls-display-hy: -0.012em;/* Armenian letters crowd sooner; never tighter than -0.015 */
+  --ls-label: 0.08em;
+  --measure: 60ch;          /* body line length 45-65 characters (Armenian 40-60) */
+  --measure-hy: 54ch;
+
+  /* ---- space: 4/8 grid ---- */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
+  --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 128px; --s-11: 192px; --s-12: 256px;
+  --gap-item: var(--s-3);                                 /* inside a group: 8-16 */
+  --gap-group: clamp(var(--s-9), 4rem + 6vw, var(--s-11)); /* between groups: 96-192 (at least 8x) */
+  --gap-section: clamp(var(--s-10), 5rem + 9vw, var(--s-12)); /* between ideas: 128-256 */
+  --pad-x: clamp(20px, 4vw, 64px);
+  --grid-cols: 12;
+  --grid-gap: clamp(12px, 1.6vw, 24px);
+
+  /* ---- shape ---- */
+  --r-0: 0;        /* photos and panels: square (award default) */
+  --r-1: 2px;      /* inputs and small chips */
+  --r-pill: 999px; /* buttons and tags */
+  --line: 1px;
+
+  /* ---- shadow: one, soft, for a single floating thing (booking card, cart) ---- */
+  --shadow-float: 0 1px 2px rgb(0 0 0 / .06), 0 12px 32px -8px rgb(0 0 0 / .22);
+  --shadow-press: 0 1px 0 rgb(0 0 0 / .12) inset;
+
+  /* ---- motion (award main durations 360-800 ms; ours were 200-250) ---- */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);      /* expo-out: reveals, entrances */
+  --ease-in-out: cubic-bezier(.76, 0, .24, 1);  /* quart-in-out: panels, page moves */
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);/* small overshoot: a pressed button returning */
+  --dur-press: 120ms;
+  --dur-hover: 300ms;
+  --dur-reveal: 700ms;
+  --dur-panel: 900ms;
+  --dur-hero: 1200ms;
+  --stagger: 80ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-hover: 0ms; --dur-reveal: 0ms; --dur-panel: 0ms; --dur-hero: 0ms; --stagger: 0ms; }
+}
+
+/* ---- helpers ---- */
+.k-display { font-size: var(--fs-display); line-height: var(--lh-display); letter-spacing: var(--ls-display); }
+:lang(hy) .k-display, .k-display:lang(hy) { line-height: var(--lh-display-hy); letter-spacing: var(--ls-display-hy); }
+.k-label { font-size: var(--fs-label); letter-spacing: var(--ls-label); text-transform: uppercase; }
+.k-body { font-size: var(--fs-body); line-height: var(--lh-body); max-width: var(--measure); }
+:lang(hy) .k-body, .k-body:lang(hy) { line-height: var(--lh-body-hy); max-width: var(--measure-hy); }
+.k-reveal { opacity: 0; transform: translateY(24px); transition: opacity var(--dur-reveal) var(--ease-out), transform var(--dur-reveal) var(--ease-out); }
+.k-reveal.is-in { opacity: 1; transform: none; }
+
+/* ---- design-gym-2 motion (2026-12-13), added from MOTION-3D-STUDY.md and HUMAN-TESTS.md; nothing above was changed ----
+   TWO CLOCKS: an answer to the user's own action <= 400 ms (NN/g 100-400, Doherty); a reveal nobody waits on 600-1200 ms
+   (award GSAP literals p50 0.6-0.7 s, p75 up to 1.1 s). Never make a click wait for a reveal. */
+:root {
+  /* curves measured on award sites */
+  --ease-expo-out-award: cubic-bezier(.19, 1, .22, 1);   /* Floema arrivals (78 of 107 transitions) */
+  --ease-power3-out: cubic-bezier(.215, .61, .355, 1);   /* Cipher (GSAP power3.out) */
+  --ease-power3-in-out: cubic-bezier(.645, .045, .355, 1);/* IRONHILL (power3.inOut), Agrumea: things that travel on their own */
+  --ease-quart-in-out: cubic-bezier(.77, 0, .175, 1);    /* Radian: panels, cards growing */
+  --ease-material: cubic-bezier(.4, 0, .2, 1);           /* Serve: plain UI answers */
+  /* clock 1: answers */
+  --dur-ui-max: 400ms;  /* ceiling for anything answering a click, tap or key */
+  --dur-dialog: 300ms;  /* dialogs and menus in (NN/g 200-300) */
+  --dur-exit: 220ms;    /* exits shorter than entrances */
+  /* clock 2: reveals */
+  --dur-scene: 1000ms;  /* a scene change nobody waits on (M3 extra-long band 700-1000) */
+  --dur-idle: 2400ms;   /* M10 idle loop period (>= 1800) */
+  --idle-amp: 6px;      /* M10 amplitude (<= 8 px) */
+  /* scroll budget per idea, in viewport heights (award measurements) */
+  --scroll-turn: 150vh;    /* M1 object turn */
+  --scroll-inset: 60vh;    /* M2 inset <-> full bleed */
+  --scroll-curtain: 50vh;  /* M3 curtain rise */
+  --scroll-dissolve: 100vh;/* M4 mask dissolve, at most */
+  --scroll-pin: 150vh;     /* one pinned scene */
+  /* depth (scroll/02 section 1 speeds; M7) */
+  --depth-far: .69;   /* far layer moves at 69 % of the page (31 % slower) */
+  --depth-mid: .83;
+  --depth-near: 1;
+  --dof-blur: 6px;    /* depth-of-field blur on out-of-focus planes, <= 8 px */
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-scene: 0ms; --dur-idle: 0ms; --idle-amp: 0px; --dof-blur: 0px; }
+}
