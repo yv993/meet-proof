@@ -11,3 +11,4 @@ supabase/.temp
 film/raw/
 ci-local-last-run.txt
 docs-mutation-run.txt
+.npmrc
