@@ -9,7 +9,7 @@ where every decision needs a reason and lands in an append-only audit log.
 The point of the project is not the features. It is the proof that **the rules hold even when the UI is bypassed**:
 every rule lives in Postgres row-level security, and the tests attack it through the real API as different people.
 
-> 75-second film: [`film/meet-proof.mp4`](film/meet-proof.mp4): Ani and Boris in two browsers, the moderator in a third, all driven by the Playwright suite.
+> 62-second film: [`film/meet-proof.mp4`](film/meet-proof.mp4): Ani and Boris in two browsers, the moderator in a third, all driven by the Playwright suite.
 
 ---
 
@@ -23,7 +23,7 @@ every rule lives in Postgres row-level security, and the tests attack it through
 | Validation, EXIF detection, age rules | **14 / 14 Vitest tests** | `npm run test:unit` |
 | Types generated from the database, used to the screen; CI fails if they drift | `tsc --strict` + `noUncheckedIndexedAccess`, 0 errors | `npm run typecheck` |
 | No secret key in the shipped bundle (scans `.next`, not the source) | 293 files clean; a planted key is caught | `node scripts/scan-build-secrets.mjs` |
-| CI: every `run:` step of `.github/workflows/ci.yml`, in a fresh clone, on a fresh database | **green** (see below) | `npm run ci:local` |
+| CI: every `run:` step of `.github/workflows/ci.yml`, in a fresh clone, on a fresh database | **green**: 12 run steps passed, 2 `uses:` steps replaced locally, 1 skipped (Edge instead of downloading Chromium) | `npm run ci:local` |
 
 ## What the app does, and what it deliberately does not
 

@@ -27,8 +27,8 @@ let moderator: { id: string; email: string };
 test.beforeAll(async ({ browser }) => {
   a = await newPerson(browser, 'a');
   b = await newPerson(browser, 'b');
-  stranger = await seedUser(`Chris${runId}`, 'Yerevan');
-  moderator = await seedUser(`Dana${runId}`, 'Gyumri', { admin: true });
+  stranger = await seedUser('Chris', 'Yerevan');
+  moderator = await seedUser('Dana', 'Gyumri', { admin: true });
 });
 
 test.afterAll(async () => {

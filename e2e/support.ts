@@ -57,7 +57,7 @@ export async function newPerson(browser: Browser, label: string, x = 0): Promise
 }
 
 /** Film mode only: a short pause so a viewer can follow. Tests never depend on it. */
-export async function beat(page: Page, ms = 1100) {
+export async function beat(page: Page, ms = 2600) {
   if (film) await page.waitForTimeout(ms);
 }
 
