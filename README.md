@@ -23,7 +23,7 @@ every rule lives in Postgres row-level security, and the tests attack it through
 | Validation, EXIF detection, age rules | **14 / 14 Vitest tests** | `npm run test:unit` |
 | Types generated from the database, used to the screen; CI fails if they drift | `tsc --strict` + `noUncheckedIndexedAccess`, 0 errors | `npm run typecheck` |
 | No secret key in the shipped bundle (scans `.next`, not the source) | 293 files clean; a planted key is caught | `node scripts/scan-build-secrets.mjs` |
-| CI: every `run:` step of `.github/workflows/ci.yml`, in a fresh clone, on a fresh database | **green**: 12 run steps passed, 2 `uses:` steps replaced locally, 1 skipped (Edge instead of downloading Chromium) | `npm run ci:local` |
+| CI: `.github/workflows/ci.yml` on GitHub Actions (ubuntu-latest, fresh database) | **green**: run #1, all 15 steps, 2 min 53 s; pgTAP 76/76 and Playwright 9/9 in its logs | push to `main` |
 
 ## What the app does, and what it deliberately does not
 
@@ -181,11 +181,14 @@ Locally the end-to-end tests can drive an installed browser: `PW_CHANNEL=msedge 
 pgTAP sources in sync → **pgTAP** → **types match the database** → build → **secret scan of the build output** →
 Playwright Chromium → **Playwright**.
 
-Because the repository is not pushed yet, `npm run ci:local` (`scripts/run-workflow-locally.mjs`) reads that workflow
-file and runs its own `run:` steps, in order, in a **fresh clone** of the last commit against a **fresh database**
-(old volumes deleted). The only local differences: `uses:` steps are replaced by the clone and the local Node 22, and
-Playwright drives the installed Edge instead of downloading Chromium. The last run's log is written to
-`ci-local-last-run.txt`.
+The first GitHub Actions run (#1, commit `f8ecc0e`) passed every step in 2 min 53 s: the pgTAP step reports
+`Files=6, Tests=76 … Result: PASS` and the Playwright step `9 passed`.
+
+Before the first push, the same workflow was proven locally: `npm run ci:local` (`scripts/run-workflow-locally.mjs`)
+reads that workflow file and runs its own `run:` steps, in order, in a **fresh clone** of the last commit against a
+**fresh database** (old volumes deleted). The only local differences: `uses:` steps are replaced by the clone and the
+local Node 22, and Playwright drives the installed Edge instead of downloading Chromium. The last local run's log is
+written to `ci-local-last-run.txt`.
 
 ## Not built yet (honest list)
 
