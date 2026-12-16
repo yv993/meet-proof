@@ -19,10 +19,15 @@ export function ChatRoom({ conversationId, me, peer, initial }: Props) {
   const reportingMessageId = useStore(store, (s) => s.reportingMessageId);
   const [draft, setDraft] = useState('');
   const [live, setLive] = useState(false);
+  const [broadcasts, setBroadcasts] = useState(0);
   const listRef = useRef<HTMLOListElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   // Realtime only says "something new"; we then read the rows through RLS (DB = source of truth).
+  // Broadcast is not guaranteed delivery (a dropped socket, or a brand-new database whose Realtime
+  // partition and replication slot are still being created), so the chat also re-fetches what it may
+  // have missed: when it (re)connects, when the tab comes back, when the network returns, and every
+  // 5 s while the tab is visible. Each re-fetch is one indexed query for ids above the last one seen.
   useEffect(() => {
     const supabase = getBrowserClient();
     let cancelled = false;
@@ -41,14 +46,26 @@ export function ChatRoom({ conversationId, me, peer, initial }: Props) {
       await supabase.realtime.setAuth(); // private channel: the realtime.messages policy checks this JWT
       channel = supabase
         .channel(`conversation:${conversationId}`, { config: { private: true } })
-        .on('broadcast', { event: 'message' }, () => void catchUp())
+        .on('broadcast', { event: 'message' }, () => {
+          setBroadcasts((n) => n + 1);
+          void catchUp();
+        })
         .subscribe((status) => {
           setLive(status === 'SUBSCRIBED');
           if (status === 'SUBSCRIBED') void catchUp(); // fill any gap while we were connecting
         });
     })();
+    const onBack = () => {
+      if (document.visibilityState === 'visible') void catchUp();
+    };
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('online', onBack);
+    const safety = window.setInterval(onBack, 5000);
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('online', onBack);
+      window.clearInterval(safety);
       if (channel) void supabase.removeChannel(channel);
     };
   }, [conversationId, store]);
@@ -75,7 +92,7 @@ export function ChatRoom({ conversationId, me, peer, initial }: Props) {
         <div className="who">
           {peer.photoUrl ? <img src={peer.photoUrl} alt="" className="avatar" /> : <span className="avatar" aria-hidden />}
           <strong>{peer.name}</strong>
-          <span className="muted" data-testid="live">{live ? '● live' : '○ connecting'}</span>
+          <span className="muted" data-testid="live" data-broadcasts={broadcasts}>{live ? '● live' : '○ connecting'}</span>
         </div>
         <div style={{ display: 'flex', gap: 'var(--s-3)' }}>
           <button className="btn ghost" onClick={() => openReport(null)}>Report</button>

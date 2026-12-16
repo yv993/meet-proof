@@ -5,6 +5,12 @@ import { service } from './support';
 // Deleting the auth user cascades to profiles, likes, matches, messages and reports.
 export default async function globalSetup() {
   if (existsSync('.env.test.local')) process.loadEnvFile('.env.test.local');
+  await deleteTestUsers();
+}
+
+/** Also called when Playwright RETRIES the serial story: the retry signs the same people up again,
+ *  so the first attempt's users must go, or /discover shows two identical cards. */
+export async function deleteTestUsers() {
   const s = service();
   for (let page = 1; ; page++) {
     const { data, error } = await s.auth.admin.listUsers({ page, perPage: 200 });

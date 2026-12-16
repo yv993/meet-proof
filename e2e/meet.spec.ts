@@ -4,6 +4,7 @@ import { hasExif, sniffImage } from '../lib/image';
 import {
   anon, asUser, beat, fillProfile, newPerson, runId, seedUser, service, signInThroughUi, signUpThroughUi,
 } from './support';
+import { deleteTestUsers } from './global-setup';
 
 // One story, two real people in two browsers, plus a stranger and a moderator:
 // sign up -> profile + photo (GPS stripped) -> like -> match -> live chat -> report + block -> chat gone -> ban.
@@ -24,7 +25,8 @@ let conversationId = '';
 let stranger: { id: string; email: string };
 let moderator: { id: string; email: string };
 
-test.beforeAll(async ({ browser }) => {
+test.beforeAll(async ({ browser }, testInfo) => {
+  if (testInfo.retry > 0) await deleteTestUsers(); // a retry re-runs the whole serial story from sign-up
   a = await newPerson(browser, 'a');
   b = await newPerson(browser, 'b');
   stranger = await seedUser('Chris', 'Yerevan');
@@ -128,7 +130,18 @@ test('chat is live: what A sends appears in B\'s open chat without a reload, and
   await beat(b.page);
   await b.page.getByRole('button', { name: 'Send' }).click();
   await expect(a.page.getByTestId('message').filter({ hasText: '11:00 at the Cascade' })).toBeVisible();
+
+  await a.page.getByPlaceholder(`Message ${B.name}`).fill('Perfect, see you there.');
+  await a.page.getByRole('button', { name: 'Send' }).click();
+  await expect(b.page.getByTestId('message').filter({ hasText: 'see you there' })).toBeVisible();
   await expect(a.page.getByText('sending…')).toHaveCount(0);
+
+  // Realtime itself must work, not only the safety re-fetch: both open chats received broadcasts.
+  // (On a brand-new database the very first broadcast can be lost while Realtime creates its partition
+  // and replication slot; that is why the app also re-fetches, and why we count over the whole exchange.)
+  for (const p of [a.page, b.page]) {
+    await expect.poll(async () => Number(await p.getByTestId('live').getAttribute('data-broadcasts'))).toBeGreaterThan(0);
+  }
   await beat(a.page, 1200);
 });
 

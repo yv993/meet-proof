@@ -10,7 +10,8 @@ const repo = process.cwd();
 const target = process.argv[2] ?? 'E:/data/scratch/meet-ci-run';
 const wf = parse(readFileSync('.github/workflows/ci.yml', 'utf8'));
 const job = wf.jobs.test;
-const LOCAL_SKIP = new Set(['Install Playwright Chromium']);
+// Linux-runner only: sysctl does not exist on this Windows machine, and Edge replaces Playwright's Chromium.
+const LOCAL_SKIP = new Set(['Install Playwright Chromium', 'Reserve the local Supabase ports']);
 const env = { ...process.env, ...job.env, CI: 'true', PW_CHANNEL: 'msedge', PLAYWRIGHT_BROWSERS_PATH: 'E:/data/ms-playwright' };
 
 const log = [];
@@ -27,7 +28,7 @@ let failed = false;
 for (const step of job.steps) {
   if (step.uses) { say(`-  ${step.name}  [uses ${step.uses}: replaced locally]`); continue; }
   if (step.if === 'failure()') { if (!failed) say(`-  ${step.name}  [only on failure]`); continue; }
-  if (LOCAL_SKIP.has(step.name)) { say(`-  ${step.name}  [skipped locally: Edge is used]`); continue; }
+  if (LOCAL_SKIP.has(step.name)) { say(`-  ${step.name}  [skipped locally: Linux-runner only]`); continue; }
   if (failed) { say(`-  ${step.name}  [not run, an earlier step failed]`); continue; }
   const t = Date.now();
   const r = spawnSync(step.run, { cwd: target, shell: 'bash', env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });

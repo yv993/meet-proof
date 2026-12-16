@@ -11,6 +11,11 @@ jobs:
     env:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
+      # Our local Supabase ports (55420-55429) sit inside Linux's range for outgoing connections
+      # (32768-60999); image pulls open many, and one took 55422 in run #2. Reserve them first.
+      - name: Reserve the local Supabase ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=55420-55429
+
       - name: Check out
         uses: actions/checkout@v4
 
