@@ -9,6 +9,10 @@ where every decision needs a reason and lands in an append-only audit log.
 The point of the project is not the features. It is the proof that **the rules hold even when the UI is bypassed**:
 every rule lives in Postgres row-level security, and the tests attack it through the real API as different people.
 
+> **Live demo: https://meet-proof.vercel.app** · sign in as **demo.ana@example.com** or **demo.ben@example.com**,
+> password `meet-demo-2026` (shared demo accounts: Ana and Ben are already matched and have a chat), or sign up with
+> any email. Hosted on Vercel (Dublin) + Supabase free tier (Ireland); a free project sleeps after 7 quiet days.
+
 > 62-second film: [`film/meet-proof.mp4`](film/meet-proof.mp4): Ani and Boris in two browsers, the moderator in a third, all driven by the Playwright suite.
 
 ---
@@ -23,7 +27,7 @@ every rule lives in Postgres row-level security, and the tests attack it through
 | Validation, EXIF detection, age rules | **14 / 14 Vitest tests** | `npm run test:unit` |
 | Types generated from the database, used to the screen; CI fails if they drift | `tsc --strict` + `noUncheckedIndexedAccess`, 0 errors | `npm run typecheck` |
 | No secret key in the shipped bundle (scans `.next`, not the source) | 293 files clean; a planted key is caught | `node scripts/scan-build-secrets.mjs` |
-| CI: `.github/workflows/ci.yml` on GitHub Actions (ubuntu-latest, fresh database) | **green**: run #1, all 15 steps, 2 min 53 s; pgTAP 76/76 and Playwright 9/9 in its logs | push to `main` |
+| CI: `.github/workflows/ci.yml` on GitHub Actions (ubuntu-latest, fresh database) | **green**: pgTAP 76/76 and Playwright 9/9 in the logs; one flaky run (#2) was fixed in `12f6221`, see the CI section | push to `main` |
 
 ## What the app does, and what it deliberately does not
 
@@ -184,21 +188,39 @@ Playwright Chromium → **Playwright**.
 The first GitHub Actions run (#1, commit `f8ecc0e`) passed every step in 2 min 53 s: the pgTAP step reports
 `Files=6, Tests=76 … Result: PASS` and the Playwright step `9 passed`.
 
+Run #2 failed twice, for two different reasons, and both were real: the runner's outgoing connections can take any port in
+32768–60999, which includes the local Supabase ports (fix: reserve 55420–55429 before `supabase start`), and on a brand-new
+database a Realtime broadcast can be lost (the chat now re-fetches from the database on reconnect, on tab return and every
+5 s, and the test requires both browsers to have received broadcasts). A Playwright retry now deletes the first attempt's
+users. Since that commit every run has been green, including a forced re-run.
+
 Before the first push, the same workflow was proven locally: `npm run ci:local` (`scripts/run-workflow-locally.mjs`)
 reads that workflow file and runs its own `run:` steps, in order, in a **fresh clone** of the last commit against a
 **fresh database** (old volumes deleted). The only local differences: `uses:` steps are replaced by the clone and the
 local Node 22, and Playwright drives the installed Edge instead of downloading Chromium. The last local run's log is
 written to `ci-local-last-run.txt`.
 
+## Deployment
+
+Live at https://meet-proof.vercel.app since 2026-12-18. The hosted database got the same single migration
+(`supabase/migrations/20261214000000_meet_schema.sql`) and was checked with one query afterwards: 10 tables, all with
+RLS on, 21 policies, the private `avatars` bucket and 5 triggers. Vercel holds only the URL and the publishable key;
+`vercel.json` pins the functions to Dublin, next to the database. "Confirm email" is off on the hosted project,
+because Supabase's built-in mail only reaches the project's own team.
+
+Demo people come from `scripts/seed-demo.mjs`, which uses **only the public API and the publishable key**: each
+person signs up, writes their own profile under RLS, and Ana and Ben like each other, so the database trigger opens
+their match and chat. Re-running it changes nothing. On the live database, signed in as Ana the API returns her
+2 messages and 1 match; signed in as Lilit it returns 0 and 0; neither can change anyone's `status` (`42501`).
+
 ## Not built yet (honest list)
 
 - Bot protection on sign-up (Cloudflare Turnstile with server-side siteverify); email confirmation is off in the local
-  config; custom SMTP for real mail.
+  config; custom SMTP for real mail (until then, confirmation is off on the live demo too).
 - A notice to the user with the decision and an **appeal** path (the decision reason is stored, but not sent).
 - Age **assurance** (a typed birth year is a declaration), CSAM hash matching, a published CSAE page: required before a
   real launch of a social or dating product.
 - Account deletion and unblock in the UI; older-message paging; unread counts; push notifications; per-IP limits.
-- Deployment (Vercel + a hosted Supabase project): waits for a yes.
 
 ## Stack (pinned)
 
